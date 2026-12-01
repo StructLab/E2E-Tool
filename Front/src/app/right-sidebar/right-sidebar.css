@@ -196,3 +196,11 @@
   color: #64748b;
   font-weight: 400;
 }
+
+/* small pencil next to the name of an editable property */
+.edit-icon {
+  margin-left: 6px;
+  font-size: 13px;
+  opacity: 0.7;
+  cursor: default;
+}

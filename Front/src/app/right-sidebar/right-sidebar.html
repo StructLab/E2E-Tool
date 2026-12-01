@@ -28,7 +28,12 @@
       } @else {
         @for (property of properties(); track $index) {
           <div class="field-group">
-            <label class="field-label">{{ property.propertyName }}</label>
+            <label class="field-label">
+              {{ property.propertyName }}
+              @if (property.editable && property.propertyType !== 'list') {
+                <span class="edit-icon" title="Editable">✎</span>
+              }
+            </label>
 
             @switch (property.propertyType) {
               @case ('enum') {
