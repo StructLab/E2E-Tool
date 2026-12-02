@@ -347,7 +347,7 @@ export class Canvas implements OnDestroy, AfterViewInit {
       if (!this.initialized) {
         this.initializeCanvas();
         this.initialized = true;
-       
+
       }
 
       await this.canvasSceneService.loadRailwayData();
@@ -776,7 +776,7 @@ public iconScalePercent = 100;
 
         if (asset) {
 
-          
+
           // Independent ID label selection
           if (
             asset instanceof THREE.Sprite &&
@@ -1270,7 +1270,7 @@ public iconScalePercent = 100;
       // 3. Move asset if asset drag mode is active
       if (this.isDraggingAsset && this.selectedAsset) {
 
-        
+
         // Independently drag ID labels
         if (
           this.selectedAsset instanceof THREE.Sprite &&
@@ -1325,7 +1325,7 @@ public iconScalePercent = 100;
           return;
         }
 
-
+         // Calculate the new asset position.
         const currentMousePoint = this.getWorldPoint(event);
 
         const delta = currentMousePoint
@@ -1335,25 +1335,46 @@ public iconScalePercent = 100;
         delta.z = 0;
 
         const newPosition = this.dragStartAssetPosition
-          .clone()
-          .add(delta);
+        .clone()
+        .add(delta);
 
         this.selectedAsset.position.copy(newPosition);
 
-        this.showSelectionBox(this.selectedAsset);
+        const assetType =
+        this.selectedAsset.userData['layerType'];
 
-        // Only call backend move when this object actually has an id
-        if (this.selectedAsset.userData["id"]) {
-          MoveObject(
-            this.selectedAsset.userData["id"],
-            newPosition.x,
-            newPosition.y
-          );
-          
-          ValidateEngineering(this.selectedAsset.userData["id"],this.notificationService)
-  
-          
+        switch (assetType) {
+
+          case 'BaliseGroup':
+
+            this.snapBaliseToNearestTrack(
+              this.selectedAsset,
+              newPosition
+            );
+
+            break;
+
+          case 'AxleCounter':
+
+            this.snapTrackSideObject(
+              this.selectedAsset,
+              newPosition,
+              'AxleCounter'
+            );
+
+            break;
+
+          case 'ETCSmarker':
+
+            this.snapTrackSideObject(
+              this.selectedAsset,
+              newPosition,
+              'ETCSmarker'
+            );
+
+            break;
         }
+        this.showSelectionBox(this.selectedAsset);
 
         event.preventDefault();
         return;
@@ -1417,7 +1438,45 @@ public iconScalePercent = 100;
       // 3. Stop asset drag
       if (this.isDraggingAsset) {
         console.log('ASSET DROPPED AT NEW POSITION', this.selectedAsset?.position);
+          // Save only the Balise Group after dragging ends.
+        const droppedAsset = this.selectedAsset;
 
+        const assetType = droppedAsset?.userData['layerType'];
+
+        const isTrackRelatedAsset = [
+          'BaliseGroup',
+          'AxleCounter',
+          'ETCSmarker'
+        ].includes(assetType);
+
+        if (isTrackRelatedAsset&& droppedAsset?.userData['id']) {
+          const id = String(droppedAsset.userData['id']);
+
+          console.log('SAVING FINAL BALISE POSITION:', {
+            id,
+            x: droppedAsset.position.x,
+            y: droppedAsset.position.y,
+            rotation: droppedAsset.rotation.z
+          });
+
+          void MoveObject(
+            id,
+            droppedAsset.position.x,
+            droppedAsset.position.y
+          )
+            .then(() => {
+              return ValidateEngineering(
+                id,
+                this.notificationService
+              );
+            })
+            .catch((error) => {
+              console.error(
+                'Failed to save dropped Balise:',
+                error
+              );
+            });
+        }
         this.isDraggingAsset = false;
 
         this.curveDragStartPoint = null;
@@ -1452,7 +1511,7 @@ public iconScalePercent = 100;
           canvas.releasePointerCapture(event.pointerId);
         }
 
-     
+
         canvas.style.cursor = 'crosshair';
 
         event.preventDefault();
@@ -1471,7 +1530,7 @@ public iconScalePercent = 100;
     //notifications
     this.notificationService.notifications$.subscribe((x) => {
 
-     
+
       switch (x.operation) {
         case 'start':
           this.mySteps = this.allSteps.slice(0, 1);
@@ -2325,7 +2384,7 @@ public iconScalePercent = 100;
     this.updateArcGeometry(this.selectedAsset);
   }
 
-  
+
   private createTangentBetweenSelectedArcs(): void {
     const selectedArcs = this.selectedAssets.filter(
       (obj): obj is THREE.Line =>
@@ -3252,63 +3311,63 @@ public cancelSwitchPlacement(): void {
     if (!this.lineStartPoint || !this.lineDirectionPoint) {
       return;
     }
-  
+
     const lengthMeters = Number(this.lineLengthInput.replace(',', '.'));
-  
+
     if (!Number.isFinite(lengthMeters) || lengthMeters <= 0) {
       console.warn('Invalid line length:', this.lineLengthInput);
       return;
     }
-  
+
     const direction = this.lineDirectionPoint
       .clone()
       .sub(this.lineStartPoint);
-  
+
     direction.z = 0;
-  
+
     if (direction.length() === 0) {
       return;
     }
-  
+
     direction.normalize();
-  
+
     const lengthWorldUnits = this.metersToWorldUnits(lengthMeters);
-  
+
     const endPoint = this.lineStartPoint
       .clone()
       .add(direction.multiplyScalar(lengthWorldUnits));
-  
+
     if (this.previewLine) {
       this.canvasSceneService.scene.remove(this.previewLine);
       this.previewLine.geometry.dispose();
-  
+
       const material = this.previewLine.material;
-  
+
       if (Array.isArray(material)) {
         material.forEach((m) => m.dispose());
       } else {
         material.dispose();
       }
-  
+
       this.previewLine = null;
     }
-  
+
     const line = this.createLine(this.lineStartPoint, endPoint);
     this.canvasSceneService.scene.add(line);
-  
+
   this.isDrawingLine = false;
   this.isLineLengthBoxVisible = false;
   this.isLineDirectionLocked = false;
   this.lineStartPoint = null;
   this.lineDirectionPoint = null;
   this.lineLengthInput = '';
-  
+
   this.eventService.updateCanvasStatus({
     mode: 'Select'
   });
-  
+
   this.cdr.detectChanges();
-  
+
   console.log(`LINE CREATED: ${lengthMeters} m`);
   }*/
 
@@ -3376,7 +3435,7 @@ public cancelSwitchPlacement(): void {
     console.log(`${matchingObjects.length} ${layerName} object(s) highlighted`);
   }
 
-  
+
   private clearLayerHighlights(): void {
     this.canvasSelectionService.clearLayerHighlights(
       this.highlightedObjects
@@ -3396,7 +3455,7 @@ public cancelSwitchPlacement(): void {
     return this.getWorldPoint(fakeEvent);
   }
 
-  
+
 private rotateSelectedLabel(degrees: number): void {
   if (
     !(this.selectedAsset instanceof THREE.Sprite) ||
@@ -3436,7 +3495,7 @@ private rotateSelectedLabel(degrees: number): void {
       true
     );
 
-    
+
     // Give ID labels priority over their parent railway symbols.
     // This allows clicking AX001, BG001, etc. independently.
 
@@ -3535,7 +3594,7 @@ private rotateSelectedLabel(degrees: number): void {
     return intersects[0].object as THREE.Mesh;
   }
 
-  
+
   onCanvasScroll(event: Event): void {
     /*const scrollElement = event.target as HTMLDivElement;
 
@@ -3593,7 +3652,7 @@ private rotateSelectedLabel(degrees: number): void {
       this.scrollWrapper.nativeElement.style.cursor = 'grab';
     }
   }
-  
+
   private addSvgToCanvas(
     svgSrc: string,
     point: THREE.Vector3
@@ -3675,7 +3734,7 @@ private rotateSelectedLabel(degrees: number): void {
     );
   }
 
-  
+
   private deleteSelectedAsset(): void {
 
     const assetsToDelete =
@@ -3717,7 +3776,7 @@ private rotateSelectedLabel(degrees: number): void {
 
   }
 
-  
+
 private duplicateSelectedAsset(): void {
 
   if (!this.selectedAsset) {
@@ -3738,8 +3797,8 @@ private duplicateSelectedAsset(): void {
   this.showSelectionBox(duplicate);
 
 }
-  
- 
+
+
 private mirrorSelectedAsset(
   axis: 'horizontal' | 'vertical'
 ): void {
@@ -4022,4 +4081,214 @@ private mirrorSelectedAsset(
   ngOnDestroy() {
     this.sub.unsubscribe(); // clean up
   }
+
+  private readonly BALISE_SNAP_RADIUS_PX = 20;
+
+  private readonly TRACK_SIDE_OFFSET = 3;
+
+  private snapBaliseToNearestTrack(
+    asset: THREE.Object3D,
+    position: THREE.Vector3
+  ): void {
+
+    const nearest =
+    this.canvasSceneService.findNearestTrackPoint(position);
+
+    if (!nearest) {
+      return;
+    }
+
+    // Convert the snap radius from screen pixels to world units.
+    const canvas = this.canvasRef.nativeElement;
+    const rect = canvas.getBoundingClientRect();
+    const camera = this.canvasSceneService.camera;
+
+    const worldUnitsPerPixel =
+      (camera.top - camera.bottom) /
+      camera.zoom /
+      rect.height;
+
+    const snapDistance =
+      this.BALISE_SNAP_RADIUS_PX * worldUnitsPerPixel;
+
+    // Do not snap when the Balise is too far from the track.
+    if (nearest.distance > snapDistance) {
+      return;
+    }
+
+    console.log('BALISE TRACK SNAP:', {
+      trackId: nearest.trackId,
+
+      //nearestPoint: nearest.point.toArray(),
+
+      nearestPoint: {
+        x: nearest.point.x,
+        y: nearest.point.y,
+        z: nearest.point.z
+      },
+
+      distance: nearest.distance,
+      rotationRadians: nearest.rotation,
+      rotationDegrees: THREE.MathUtils.radToDeg(
+        nearest.rotation
+      ),
+      balisePosition: {
+        x: asset.position.x,
+        y: asset.position.y
+      }
+    });
+
+    // 1. Move Balise to the nearest track point.
+    asset.position.copy(nearest.point);
+
+    // 2. Align its local +X direction with the track segment.
+    asset.rotation.z = nearest.rotation;
+
+    // Remember that snapping now controls this object's rotation.
+    asset.userData['rotationSetBySnapping'] = true;
+    // if (asset.userData['baliseTrackDirectionSign'] === undefined) {
+
+    //   const worldQuaternion = new THREE.Quaternion();
+
+    //   asset.getWorldQuaternion(worldQuaternion);
+
+    //   // The BaliseGroup SVG has its long axis along local X.
+    //   const originalDirection = new THREE.Vector3(1, 0, 0)
+    //     .applyQuaternion(worldQuaternion)
+    //     .normalize();
+
+    //    const directionDot =
+    //     originalDirection.x * Math.cos(nearest.rotation) +
+    //     originalDirection.y * Math.sin(nearest.rotation);
+
+    //   asset.userData['baliseTrackDirectionSign'] =
+    //     directionDot < -0.001 ? -1 : 1;
+    // }
+
+    // // 4. Rotate the Balise to follow the track.
+    // const directionSign =
+    //   asset.userData['baliseTrackDirectionSign'];
+
+    //  // Apply the track's direction to the Balise.
+    // asset.rotation.z =
+    //   nearest.rotation +
+    //   (directionSign < 0 ? Math.PI : 0);
+
+    asset.updateMatrixWorld(true);
+  }
+
+    private snapTrackSideObject(
+    asset: THREE.Object3D,
+    position: THREE.Vector3,
+    objectType: 'AxleCounter' | 'ETCSmarker'
+  ): void {
+
+    // Find the nearest railway track point.
+    const nearest =
+      this.canvasSceneService.findNearestTrackPoint(position);
+
+    if (!nearest) {
+      return;
+    }
+
+    // Convert pixel snap radius to world units.
+    const canvas = this.canvasRef.nativeElement;
+    const rect = canvas.getBoundingClientRect();
+    const camera = this.canvasSceneService.camera;
+
+    const worldUnitsPerPixel =
+      (camera.top - camera.bottom) /
+      camera.zoom /
+      rect.height;
+
+    const snapDistance =
+      this.BALISE_SNAP_RADIUS_PX * worldUnitsPerPixel;
+
+    if (nearest.distance > snapDistance) {
+      return;
+    }
+
+    // Calculate the direction along the track.
+    const tangent = new THREE.Vector3(
+      Math.cos(nearest.rotation),
+      Math.sin(nearest.rotation),
+      0
+    );
+
+    // Calculate a perpendicular direction.
+    const normal = new THREE.Vector3(
+      -tangent.y,
+      tangent.x,
+      0
+    );
+
+    // Make positive normal point towards screen-up.
+    if (normal.y < 0) {
+      normal.negate();
+    }
+
+    // Determine whether the object was dragged above or below.
+    const mouseOffset = position.clone().sub(nearest.point);
+
+    const signedDistance = mouseOffset.dot(normal);
+
+    const sideSign = signedDistance >= 0 ? 1 : -1;
+
+    // AxleCounter must always be above the track.
+    // ETCSmarker follows the side where it was dragged.
+    const selectedSide =
+      objectType === 'AxleCounter' ? 1 : sideSign;
+
+    // Calculate the final position.
+    const targetPosition = nearest.point.clone().add(
+      normal.clone().multiplyScalar(
+        selectedSide * this.TRACK_SIDE_OFFSET
+      )
+    );
+
+    asset.position.copy(targetPosition);
+
+    // Align the AxleCounter's long axis with the track.
+    if (objectType === 'AxleCounter') {
+
+      asset.rotation.z = nearest.rotation;
+
+    }
+
+    // Make the ETCSmarker arrow point towards the track.
+    if (objectType === 'ETCSmarker') {
+
+      const directionToTrack = normal.clone().multiplyScalar(
+        -selectedSide
+      );
+
+      const desiredAngle = Math.atan2(
+        directionToTrack.y,
+        directionToTrack.x
+      );
+
+      // Correct the SVG's actual rendered arrow direction.
+      asset.rotation.z = desiredAngle - Math.PI / 2;
+
+    }
+
+    asset.userData['rotationSetBySnapping'] = true;
+
+    asset.updateMatrixWorld(true);
+
+    console.log('TRACK SIDE OBJECT SNAP:', {
+      objectType,
+      side: selectedSide > 0 ? 'ABOVE' : 'BELOW',
+      trackId: nearest.trackId,
+      nearestPoint: nearest.point.toArray(),
+      targetPosition: targetPosition.toArray(),
+      trackAngleDegrees: THREE.MathUtils.radToDeg(
+        nearest.rotation
+      ),
+      finalRotationDegrees: THREE.MathUtils.radToDeg(
+        asset.rotation.z
+      )
+    });
+  }
+
 }

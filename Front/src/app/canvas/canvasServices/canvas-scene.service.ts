@@ -40,7 +40,7 @@ export class CanvasSceneService {
         this.axesOverlayService.init();
 
         this.canvas = canvasRef.nativeElement;
-        
+
         // --- Scene & Camera ---
         this.scene = new THREE.Scene();
         const aspect = width / height;
@@ -61,7 +61,7 @@ export class CanvasSceneService {
         this.renderer.setSize(width, height);
         this.renderer.setClearColor(0x0f1720, 1);
         this.cameraControlService.init(this.canvas, this.camera);
-        // add grid 
+        // add grid
 
         // --- Grid ---
         const gridSize = 2000;
@@ -78,8 +78,8 @@ export class CanvasSceneService {
         this.scene.add(this.gridHelper);
 
         this.notificationService.notifications$.subscribe((x) => {
-        
-            x.content?.forEach((d: DrawingItem) => {     
+
+            x.content?.forEach((d: DrawingItem) => {
                 let createInBackEnd = d.operation === "Plan" ? false : true;
                 if (d.type !== "Switch" && d.type !== "SegmentProfile") this.svgDropService.dropSvg(d.x, d.y, d.rotation, `/svgs/${d.type}.svg`, this.scene, false, d.id);
                 if (d.type === "SegmentProfile") this.segmentProfileService.SegmentProfileCreation(this.scene, d.id);
@@ -88,7 +88,7 @@ export class CanvasSceneService {
         //this.tracksService.createTracks(this.scene);
         //this.tracksService.drawSwitchs(this.scene);
         //await LoadItems("bufferStops", this.notificationService);
-        
+
 
         this.notificationService.notify({
             type: "success",
@@ -96,7 +96,7 @@ export class CanvasSceneService {
             content: [],
             operation: "plan"
         });
-       
+
     }
 
     render(container: HTMLElement, animateCallback?: Function) {
@@ -259,7 +259,7 @@ export class CanvasSceneService {
     });
   }
 
-  
+
 private createCurveHandle(
     position: THREE.Vector3,
     kind: 'start' | 'control' | 'end',
@@ -346,5 +346,16 @@ private createCurveHandle(
 
     return curveHandleGroup;
   }
+
+
+  public findNearestTrackPoint(
+    position: THREE.Vector3
+  ) {
+    return this.tracksService.findNearestTrackPoint(
+      this.scene,
+      position
+    );
+  }
+
 
 }

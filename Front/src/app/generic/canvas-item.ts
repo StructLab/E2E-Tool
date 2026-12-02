@@ -37,7 +37,13 @@ export class CanvasItem {
     ) as any;
 
 
-    if (result.rotation !== undefined) {
+    // if (result.rotation !== undefined) {
+    //   this.group.rotation.z = Rotation(result.rotation);
+    // }
+    if (
+      result.rotation !== undefined &&
+      !this.group.userData['rotationSetBySnapping']
+    ) {
       this.group.rotation.z = Rotation(result.rotation);
     }
   }
@@ -46,10 +52,10 @@ export class CanvasItem {
   }
   async Move() {
     var result = await MoveObject(this.group.userData["id"], this.group.position.x, this.group.position.y) as any;
-    
-    
+
+
     var validation = await ValidateEngineering(this.group.userData["id"],this.notificationService);
-    
+
     this.notificationService.notify({
 
       type: validation == true ? 'success' : `error`,
@@ -64,7 +70,10 @@ export class CanvasItem {
       content: [],
       operation: "timingPoint"
     });
-    if (result.rotation !== undefined) {
+    if (
+      result.rotation !== undefined &&
+      !this.group.userData['rotationSetBySnapping']
+    ) {
       this.group.rotation.z = Rotation(result.rotation);
     }
   }
