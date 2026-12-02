@@ -276,7 +276,7 @@ export async function MoveObject(id: string, x: number, y: number) {
             x: x.toString(),
             y: y.toString()
         });
-    
+
 
         // Call the API endpoint
         const response = await fetch(`${endPoint}/move?${query.toString()}`, {
@@ -287,9 +287,26 @@ export async function MoveObject(id: string, x: number, y: number) {
             throw new Error(`API error: ${response.status} ${response.statusText}`);
         }
 
-        // Parse the response (if your endpoint returns JSON)
-        const result = await response.json();
-        return result;
+         // Read the response as text first.
+        const responseText = await response.text();
+
+        // Some successful endpoints return no response body.
+        if (!responseText.trim()) {
+          return null;
+        }
+
+        // // Parse the response (if your endpoint returns JSON)
+        // const result = await response.json();
+        // return result;
+        // Parse JSON only when the response contains JSON.
+      const contentType =
+        response.headers.get('content-type') ?? '';
+
+      if (contentType.includes('application/json')) {
+        return JSON.parse(responseText);
+      }
+
+      return responseText;
 
     } catch (error) {
         console.error('Failed to move object:', error);
@@ -348,7 +365,7 @@ export async function ValidateEngineering(id: string, notificationService: Notif
     const query = new URLSearchParams({
         id,
     });
-  
+
     try {
         // Call the API endpoint
         const response = await fetch(`${endPoint}/validate/engineering/${encodeURIComponent(id)}`, {
@@ -361,7 +378,7 @@ export async function ValidateEngineering(id: string, notificationService: Notif
 
         // Parse the response (if your endpoint returns JSON)
         const result: boolean = await response.json();
-       
+
         notificationService.notify({
             type: result==true?'success':"error",
             text: 'moved object validated against engineering rules',

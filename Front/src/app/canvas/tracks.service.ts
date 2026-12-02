@@ -23,6 +23,13 @@ interface TrackDto {
   points: Point2D[];
 }
 
+export interface NearestTrackPoint{
+  trackId: string;
+  point: THREE.Vector3;
+  distance: number;
+  rotation: number;
+}
+
 type SwitchKind =
   | 'EinfacheWeiche'
   | 'Bogenweiche'
@@ -212,6 +219,123 @@ export class TracksService {
       );
     }
   }
+
+/**
+ * Finds the nearest point on an imported backend track.
+ *
+ * mousePosition must be in Three.js world coordinates.
+ */
+public findNearestTrackPoint(
+  scene: THREE.Scene,
+  mousePosition: THREE.Vector3
+): NearestTrackPoint | null {
+
+  let nearest: NearestTrackPoint | null = null;
+
+  scene.traverse((object) => {
+
+    // Only consider imported railway tracks.
+    if (
+      object.userData?.['type'] !== 'BackendTrack'
+    ) {
+      return;
+    }
+
+    const line = object as THREE.Line;
+    const geometry = line.geometry;
+
+    const positions = geometry.getAttribute('position');
+
+    if (!positions || positions.count < 2) {
+      return;
+    }
+
+    line.updateWorldMatrix(true, false);
+
+    if (!object.userData['debugPointsLogged']) {
+      const trackPoints = Array.from(
+        { length: positions.count },
+        (_, index) => {
+          const point = new THREE.Vector3()
+            .fromBufferAttribute(positions, index)
+            .applyMatrix4(line.matrixWorld);
+
+          return {
+            index,
+            x: point.x,
+            y: point.y,
+            z: point.z
+          };
+        }
+      );
+
+      console.log(
+        'TRACK STORED POINTS:',
+        object.userData['id']
+      );
+
+      console.table(trackPoints);
+
+      object.userData['debugPointsLogged'] = true;
+    }
+
+    // Check every consecutive pair of track points.
+    for (let i = 0; i < positions.count - 1; i++) {
+
+      const start = new THREE.Vector3()
+        .fromBufferAttribute(positions, i)
+        .applyMatrix4(line.matrixWorld);
+
+      const end = new THREE.Vector3()
+        .fromBufferAttribute(positions, i + 1)
+        .applyMatrix4(line.matrixWorld);
+
+      const segment = end.clone().sub(start);
+
+      const lengthSquared =
+        segment.x * segment.x +
+        segment.y * segment.y;
+
+      if (lengthSquared === 0) {
+        continue;
+      }
+
+      const mouseOffset = mousePosition.clone()
+        .sub(start);
+
+      // Project mouse position onto the segment.
+      let t = (
+        mouseOffset.x * segment.x +
+        mouseOffset.y * segment.y
+      ) / lengthSquared;
+
+      // Restrict projection to this segment.
+      t = Math.max(0, Math.min(1, t));
+
+      const closestPoint = start.clone().add(
+        segment.clone().multiplyScalar(t)
+      );
+
+      const dx = mousePosition.x - closestPoint.x;
+      const dy = mousePosition.y - closestPoint.y;
+
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      if (!nearest || distance < nearest.distance) {
+
+        nearest = {
+          trackId: String(object.userData['id']),
+          point: closestPoint,
+          distance,
+          rotation: Math.atan2(segment.y, segment.x)
+        };
+      }
+    }
+  });
+
+  return nearest;
+}
+
   private clearBackendTracks(
   scene: THREE.Scene
 ): void {
@@ -327,7 +451,7 @@ public drawSwitchShadedArea(
         )
       );
       this.clearSwitchSymbols(scene);
-      
+
       for (const switchData of switches ?? []) {
          if (switchData.type === 'Switch') {
     this.drawSwitchShadedArea(scene, switchData);
@@ -348,7 +472,7 @@ public drawSwitchShadedArea(
               switchData
             );
             break;
-          
+
           case 'Switch':
             this.drawGenericBackendSwitch(
               scene,
