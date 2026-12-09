@@ -1909,6 +1909,9 @@ public iconScalePercent = 100;
 
     const line = new THREE.Line(geometry, material);
 
+    line.userData['id'] = THREE.MathUtils.generateUUID();
+    line.userData['snapTarget'] = true;
+
     line.renderOrder = 50;
     line.userData['draggable'] = true;
     line.userData['type'] = 'DrawnLine';

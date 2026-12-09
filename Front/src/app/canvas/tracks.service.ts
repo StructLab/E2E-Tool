@@ -234,10 +234,22 @@ public findNearestTrackPoint(
 
   scene.traverse((object) => {
 
-    // Only consider imported railway tracks.
-    if (
-      object.userData?.['type'] !== 'BackendTrack'
-    ) {
+    const objectType = object.userData?.['type'];
+
+    const isBackendTrack = objectType === 'BackendTrack';
+    const isDrawnLine = objectType === 'DrawnLine';
+
+    if (isDrawnLine) {
+      console.log('DRAWN LINE FOUND FOR SNAPPING:', {
+        id: object.userData['id'],
+        uuid: object.uuid,
+        objectType,
+        positions: (object as THREE.Line)
+          .geometry.getAttribute('position')?.count
+      });
+    }
+
+    if (!isBackendTrack && !isDrawnLine) {
       return;
     }
 
@@ -324,7 +336,7 @@ public findNearestTrackPoint(
       if (!nearest || distance < nearest.distance) {
 
         nearest = {
-          trackId: String(object.userData['id']),
+          trackId: String(object.userData['id'] ?? object.uuid),
           point: closestPoint,
           distance,
           rotation: Math.atan2(segment.y, segment.x)
@@ -332,6 +344,8 @@ public findNearestTrackPoint(
       }
     }
   });
+
+  console.log('NEAREST LINEAR ELEMENT:', nearest);
 
   return nearest;
 }
