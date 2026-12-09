@@ -15,6 +15,7 @@ import { EventService } from '../event.service';
 import { Guide } from "../guide/guide";
 import { NotificationService } from '../services/notification.service';
 import { AfterViewInit } from '@angular/core';
+import { UndoService } from './canvasServices/undo.service';
 //import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -86,6 +87,8 @@ export class Canvas implements OnDestroy, AfterViewInit {
     | 'wienerBogen' = 'clothoid';
 
   private isDraggingClothoidBox = false;
+
+  private dragStartAssetRotation = 0;
 
   private clothoidBoxDragOffset = {
     x: 0,
@@ -339,6 +342,7 @@ export class Canvas implements OnDestroy, AfterViewInit {
   private notificationService: NotificationService,
   private cdr: ChangeDetectorRef,
   private iconScaleService: IconScaleService,
+  private undoService: UndoService
 ) {
     // Subscribe to the event immediately
     this.sub = this.eventService.triggerCanvas$.subscribe(async () => {
@@ -842,6 +846,8 @@ public iconScalePercent = 100;
           this.dragStartMousePoint = this.getWorldPoint(event).clone();
           this.dragStartMousePoint.z = 0;
           this.dragStartAssetPosition.copy(asset.position);
+          this.dragStartAssetRotation = asset.rotation.z;
+
           if (event.ctrlKey || event.shiftKey) {
             const alreadySelected = this.selectedAssets.includes(asset);
 
@@ -1449,34 +1455,68 @@ public iconScalePercent = 100;
           'ETCSmarker'
         ].includes(assetType);
 
-        if (isTrackRelatedAsset&& droppedAsset?.userData['id']) {
+        if (isTrackRelatedAsset && droppedAsset?.userData['id']) {
           const id = String(droppedAsset.userData['id']);
 
-          console.log('SAVING FINAL BALISE POSITION:', {
-            id,
-            x: droppedAsset.position.x,
-            y: droppedAsset.position.y,
-            rotation: droppedAsset.rotation.z
-          });
+          // Position and rotation before dragging
+          const oldPosition = this.dragStartAssetPosition.clone();
+          const oldRotation = this.dragStartAssetRotation;
 
-          void MoveObject(
-            id,
-            droppedAsset.position.x,
-            droppedAsset.position.y
-          )
-            .then(() => {
-              return ValidateEngineering(
-                id,
-                this.notificationService
-              );
-            })
-            .catch((error) => {
-              console.error(
-                'Failed to save dropped Balise:',
-                error
-              );
+          // Position and rotation after dragging
+          const newPosition = droppedAsset.position.clone();
+          const newRotation = droppedAsset.rotation.z;
+
+          const positionChanged =
+            oldPosition.distanceTo(newPosition) > 0.001;
+
+          const rotationChanged =
+            Math.abs(oldRotation - newRotation) > 0.001;
+
+          if (positionChanged || rotationChanged) {
+            // Send the new position to the backend.
+            const movePromise = MoveObject(
+              id,
+              newPosition.x,
+              newPosition.y
+            );
+
+            this.undoService.push({
+              description: 'Move asset',
+
+              undo: async () => {
+                // Wait until the original move request finishes.
+                await movePromise;
+
+                // Restore the previous backend position.
+                await MoveObject(
+                  id,
+                  oldPosition.x,
+                  oldPosition.y
+                );
+
+                // Restore the frontend position and rotation.
+                droppedAsset.position.copy(oldPosition);
+                droppedAsset.rotation.z = oldRotation;
+
+                console.log('Undo: asset position restored', id);
+              }
             });
+
+            void movePromise
+              .then(() => {
+                return ValidateEngineering(
+                  id,
+                  this.notificationService
+                );
+              })
+              .catch((error) => {
+                console.error('Failed to save dropped asset:', error);
+              });
+          } else {
+            console.log('Asset was not moved. No undo action needed.');
+          }
         }
+
         this.isDraggingAsset = false;
 
         this.curveDragStartPoint = null;
@@ -3080,15 +3120,34 @@ public iconScalePercent = 100;
       endPoint
     );
 
-  const finalLine =
-    this.createLine(
-      startPoint,
-      endPoint
-    );
 
-  this.canvasSceneService.scene.add(
-    finalLine
-  );
+  const finalLine = this.createLine(startPoint, endPoint);
+
+  this.canvasSceneService.scene.add(finalLine);
+
+  // Record this line creation in Undo history.
+  this.undoService.push({
+    description: 'Draw line',
+
+    undo: async () => {
+      // Remove the line from the Three.js scene.
+      this.canvasSceneService.scene.remove(finalLine);
+
+      // Release its GPU resources.
+      finalLine.geometry.dispose();
+
+      const material = finalLine.material;
+
+      if (Array.isArray(material)) {
+        material.forEach(item => item.dispose());
+      } else {
+        material.dispose();
+      }
+
+      console.log('Undo: drawn line removed from canvas.');
+    }
+  });
+
 
   this.previousLineAngleDeg =
     createdLineAngleDeg;
@@ -3656,21 +3715,67 @@ private rotateSelectedLabel(degrees: number): void {
     }
   }
 
+
   private addSvgToCanvas(
     svgSrc: string,
     point: THREE.Vector3
   ): void {
 
-    this.canvasAssetService.addSvgToCanvas(
-      this.canvasSceneService.scene,
-      svgSrc,
-      point,
-      (mesh: THREE.Group) => {
-        this.selectedAsset = mesh;
-      }
-    );
+  this.canvasAssetService.addSvgToCanvas(
+    this.canvasSceneService.scene,
+    svgSrc,
+    point,
+    (mesh: THREE.Group) => {
 
-  }
+      // Keep the newly created asset selected.
+      this.selectedAsset = mesh;
+
+      console.log('NEW ASSET PLACED:', {
+        displayId: mesh.userData['displayId'],
+        layerType: mesh.userData['layerType']
+      });
+
+      // Record the placement in Undo history.
+      this.undoService.push({
+        description: 'Place asset',
+
+        undo: async () => {
+
+          // Remove the placed asset from the canvas.
+          this.canvasSceneService.scene.remove(mesh);
+
+          // Clear selection if this is the selected object.
+          if (this.selectedAsset === mesh) {
+            this.selectedAsset = null;
+            this.clearSelectionBox();
+          }
+
+          console.log(
+            'UNDO: ASSET REMOVED FROM CANVAS:',
+            mesh.userData['displayId']
+          );
+        }
+      });
+    }
+  );
+}
+
+
+  // private addSvgToCanvas(
+  //   svgSrc: string,
+  //   point: THREE.Vector3
+  // ): void {
+
+  //   this.canvasAssetService.addSvgToCanvas(
+  //     this.canvasSceneService.scene,
+  //     svgSrc,
+  //     point,
+  //     (mesh: THREE.Group) => {
+  //       this.selectedAsset = mesh;
+  //     }
+  //   );
+
+  // }
 
   private resizeSelectedAsset(currentPoint: THREE.Vector3): void {
     if (!this.selectedAsset) return;

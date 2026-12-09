@@ -37,7 +37,7 @@ export class CanvasAssetService {
       this.notificationService,
       (mesh: THREE.Group) => {
 
-       
+
         const layerType = mesh.userData['type'];
 
         mesh.userData['layerType'] = layerType;
@@ -74,7 +74,7 @@ export class CanvasAssetService {
     );
   }
 
-  
+
 
 duplicateAsset(
     selectedAsset: THREE.Object3D,
@@ -213,7 +213,7 @@ deleteAssets(
     return assets.length;
     }
 
-    
+
 mirrorAsset(
     selectedAsset: THREE.Object3D,
     scene: THREE.Scene,
@@ -239,6 +239,13 @@ mirrorAsset(
     return objectToMirror;
     }
 
+  removePlacedAsset(asset: THREE.Object3D): void {
 
+    // Remove the asset from the scene.
+    asset.removeFromParent();
+
+    // Release its Three.js resources.
+    this.canvasSelectionService.disposeObject(asset);
+  }
 
 }

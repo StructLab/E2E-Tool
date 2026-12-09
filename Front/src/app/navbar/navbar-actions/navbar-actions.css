@@ -51,4 +51,35 @@
   background: #263241;
 }
 
+.action-button {
+  cursor: pointer;
+}
+
+
+.action-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+
+}
+
+.action-button:disabled:hover {
+  background: transparent;
+  color: #cbd5e1;
+}
+
+.action-tooltip {
+  display: inline-flex;
+  align-items: center;
+}
+
+.action-button:active:not(:disabled) {
+   background: #1a2430;
+   color: #ffffff;
+}
+
+.action-button:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
 

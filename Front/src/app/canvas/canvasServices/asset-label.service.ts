@@ -12,14 +12,7 @@ export class AssetLabelService {
     displayId: string
   ): void {
 
-    // Avoid adding duplicate labels
-    const existing = icon.children.find(
-      child => child.userData['type'] === 'AssetIdLabel'
-    );
-
-    if (existing) {
-      icon.remove(existing);
-    }
+    this.removeLabel(icon);
 
     // Create a canvas for the text
     const canvas = document.createElement('canvas');
@@ -92,4 +85,27 @@ export class AssetLabelService {
     // Attach the label to its icon
     icon.add(label);
   }
+
+
+  removeLabel(icon: THREE.Object3D): void {
+    const labels = icon.children.filter(
+      child =>
+        child.name === 'AssetIdLabel' ||
+        child.userData['type'] === 'AssetIdLabel'
+    );
+
+    for (const label of labels) {
+      const sprite = label as THREE.Sprite;
+
+      // Dispose the canvas texture.
+      sprite.material.map?.dispose();
+
+      // Dispose the sprite material.
+      sprite.material.dispose();
+
+      // Remove the label from its parent icon.
+      icon.remove(label);
+    }
+  }
+
 }

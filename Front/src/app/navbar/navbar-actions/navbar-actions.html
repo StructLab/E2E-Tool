@@ -14,7 +14,12 @@
     ⚙
   </button>
   -->
+  <button class="action-button" type="button" (click)="onSave()" [disabled]="!state.canSave()" title="Save"> Save</button>
 
+  <button class="action-button" type="button" (click)="onUndo()" [disabled]="!state.canUndo()" title="Undo">
+    ↶
+  </button>
+<div class="action-divider"></div>
   <button class="action-button" type="button" (click)="onInfo()" title="Info">
     ?
   </button>

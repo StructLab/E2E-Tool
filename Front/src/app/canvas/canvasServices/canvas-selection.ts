@@ -103,7 +103,7 @@ export class CanvasSelectionService {
       /*
       case 'Timing Points':
         return type === 'TimingPoint';
-  
+
       case 'Segment Profiles':
         return type === 'SegmentProfile';
       */
@@ -352,20 +352,51 @@ export class CanvasSelectionService {
     return object;
   }
 
+  // public disposeObject(object: THREE.Object3D): void {
+  //   object.traverse((child) => {
+  //     const mesh = child as THREE.Mesh;
+
+  //     if (mesh.geometry) {
+  //       mesh.geometry.dispose();
+  //     }
+
+  //     const material = mesh.material;
+
+  //     if (Array.isArray(material)) {
+  //       material.forEach((m) => m.dispose());
+  //     } else if (material) {
+  //       material.dispose();
+  //     }
+  //   });
+  // }
+
   public disposeObject(object: THREE.Object3D): void {
     object.traverse((child) => {
-      const mesh = child as THREE.Mesh;
+      const renderable = child as THREE.Mesh | THREE.Sprite;
 
-      if (mesh.geometry) {
-        mesh.geometry.dispose();
+      if (renderable.geometry) {
+        renderable.geometry.dispose();
       }
 
-      const material = mesh.material;
+      const material = renderable.material;
 
-      if (Array.isArray(material)) {
-        material.forEach((m) => m.dispose());
-      } else if (material) {
-        material.dispose();
+      if (!material) {
+        return;
+      }
+
+      const materials = Array.isArray(material)
+        ? material
+        : [material];
+
+      for (const item of materials) {
+        // Dispose textures used by this material.
+        for (const value of Object.values(item)) {
+          if (value instanceof THREE.Texture) {
+            value.dispose();
+          }
+        }
+
+        item.dispose();
       }
     });
   }
@@ -759,5 +790,5 @@ export class CanvasSelectionService {
     scene.add(handleGroup);
 
     return handleGroup;
-  }   
+  }
 }

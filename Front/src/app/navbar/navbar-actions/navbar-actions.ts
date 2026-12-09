@@ -1,4 +1,7 @@
 import { Component } from '@angular/core';
+import { ButtonStateService } from '../../canvas/canvasServices/button-state.service';
+import { UndoService } from '../../canvas/canvasServices/undo.service';
+import { exportData } from '../../api/end_points';
 
 @Component({
   selector: 'app-navbar-actions',
@@ -7,8 +10,29 @@ import { Component } from '@angular/core';
   styleUrl: './navbar-actions.css',
 })
 export class NavbarActions {
-  onUndo(): void {
-    console.log('Undo clicked');
+  constructor(
+    public state: ButtonStateService,
+    private undoService: UndoService) {}
+
+    async onSave(): Promise<void> {
+    try {
+      await exportData();
+
+      this.state.markSaved();
+
+      console.log('Model exported successfully.');
+    } catch (error) {
+      console.error('Save failed:', error);
+    }
+  }
+
+
+  async onUndo(): Promise<void> {
+    try {
+      await this.undoService.undo();
+    } catch (error) {
+      console.error('Undo failed:', error);
+    }
   }
 
   onRedo(): void {
