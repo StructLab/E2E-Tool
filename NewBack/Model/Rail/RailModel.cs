@@ -13,6 +13,11 @@ namespace GeoModel.Rail
         public List<TVPS> TVPS { get; set; } = new();
         public UndirectedWeightedGraphT<IGraphNode> Graph { get; set; }
 
+        public IEnumerable<T> Object<T>()
+        {
+            return Tracks.SelectMany(x=>x.Objects.OfType<T>());
+        }
+
         public void AddTrack(Track track)
         {
             Tracks.Add(track);

@@ -7,10 +7,11 @@ namespace GeoModel.Rail.TrackObjects
     {
         public AxleCounter(
             string id,
+            string name,
             Point3d location,
             double rotation,
             RailModel railModel)
-            : base(id, location, rotation)
+            : base(id,name, location, rotation)
         {
             railModel.AttachTrackObject(this);
         }

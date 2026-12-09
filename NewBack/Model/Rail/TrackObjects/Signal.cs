@@ -6,18 +6,20 @@ namespace GeoModel.Rail.TrackObjects
     {
         public Signal(
             string id,
+            string name,
             Track track,
             double distance)
-            : base(id, track, distance)
+            : base(id,name, track, distance)
         {
         }
 
         public Signal(
           string id,
+          string name,
           Point3d location,
           double rotation,
           RailModel railModel)
-          : base(id, location, rotation)
+          : base(id,name, location, rotation)
         {
             railModel.AttachTrackObject(this);
         }

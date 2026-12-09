@@ -1,0 +1,6 @@
+@E2Eapi_HostAddress = http://localhost:5047
+
+GET {{E2Eapi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

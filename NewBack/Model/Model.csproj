@@ -8,7 +8,27 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Data\**" />
+    <Compile Remove="DxfToModel\**" />
+    <Compile Remove="Graph\**" />
+    <Compile Remove="ModelToTtl\**" />
+    <EmbeddedResource Remove="Data\**" />
+    <EmbeddedResource Remove="DxfToModel\**" />
+    <EmbeddedResource Remove="Graph\**" />
+    <EmbeddedResource Remove="ModelToTtl\**" />
+    <None Remove="Data\**" />
+    <None Remove="DxfToModel\**" />
+    <None Remove="Graph\**" />
+    <None Remove="ModelToTtl\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EditorConfigFiles Remove="C:\Users\k7ada\OneDrive - Lawcon Consulting Ltd\All\Code\GeoModel\.editorconfig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="Graph\GraphHelper.cs" />
+    <Compile Include="Graph\TrackEndpoint.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,7 +41,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Data\" />
+    <ProjectReference Include="..\Geometry\Geometry.csproj" />
   </ItemGroup>
 
 </Project>

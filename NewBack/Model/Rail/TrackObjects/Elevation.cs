@@ -10,7 +10,7 @@ namespace Model.Rail.TrackObjects
 {
     public class Elevation : TrackObject
     {
-        public Elevation(string id, Track track, double distance) : base(id, track, distance)
+        public Elevation(string id, string name, Track track, double distance) : base(id,name, track, distance)
         {
         }
     }

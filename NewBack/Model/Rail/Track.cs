@@ -8,13 +8,15 @@ namespace GeoModel.Rail
     public class Track : IGraphNode
     {
         public string Id { get; set; }
+        public string Name { get; set; }
 
         public PolyLine3D Geometry { get; set; }
 
-        public Track(string id, PolyLine3D geometry)
+        public Track(string id, PolyLine3D geometry, string name)
         {
             Id = id;
             Geometry = geometry;
+            Name = name;
         }
 
         public double Length => Geometry.Length;

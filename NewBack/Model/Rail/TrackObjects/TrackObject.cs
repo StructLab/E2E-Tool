@@ -40,18 +40,26 @@ namespace GeoModel.Rail.TrackObjects
 
         protected TrackObject(
             string id,
+            string name,
             Track track,
             double distance)
         {
             Id = id;
             Track = track;
             OffsetOnTrack = distance;
+            Name = name;
         }
-        public TrackObject(string id, Point3d location, double orientation)
+        public TrackObject(string id,string name, Point3d location, double orientation)
         {
             Id = id;
             Location = location;
             Orientation = orientation;
+            Name = name;
+        }
+
+        public bool? ToTheRight()
+        {
+            return this.Track?.Geometry.ToTheRight(this.Location);
         }
 
         public void AttachToTrack(Track track, double distance)

@@ -1,4 +1,9 @@
 <Solution>
-  <Project Path="../ModelTesting/ModelTesting.csproj" Id="0db03b60-85a0-4051-8086-25eb5f81272f" />
+  <Project Path="../DxfToModel/DxfToModel.csproj" Id="891ea8eb-9d8a-4e9b-b23e-d8535c453b55" />
+  <Project Path="../E2Eapi/E2Eapi.csproj" Id="cdd3b2af-8b9c-4ee2-b1c3-2b197ac3e82e" />
+  <Project Path="../Geometry/Geometry.csproj" Id="403164da-a1a0-4b7f-aaec-4057c072eab9" />
+  <Project Path="../ModelTesting/Testing.csproj" Id="0db03b60-85a0-4051-8086-25eb5f81272f" />
+  <Project Path="../ModelToTtl/ModelToTtl.csproj" Id="b5646568-6bd6-4d8a-9de5-1d1db87ba766" />
+  <Project Path="../TtlToModel/TtlToModel.csproj" Id="e286762e-cd09-4b67-a116-64149e2780c9" />
   <Project Path="Model.csproj" />
 </Solution>

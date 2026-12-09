@@ -5,7 +5,7 @@ using Model.Rail.Concepts;
 
 namespace Model.Rail.TrackObjects
 {
-    public class Switch : TrackObject
+    public class Switch : MultiTrackObject
     {
         public Point3d Location { get; set; }
 
@@ -14,7 +14,7 @@ namespace Model.Rail.TrackObjects
         public Track? LeftTrack { get; private set; }
         public Track? RightTrack { get; private set; }
         public RailModel RailModel { get; private set; }
-        public Switch(Point3d location,RailModel railModel) : base(string.Empty, location,0)
+        public Switch(string name, Point3d location,RailModel railModel) : base(string.Empty, name,location)
         {
             Location = location;
             RailModel = railModel;

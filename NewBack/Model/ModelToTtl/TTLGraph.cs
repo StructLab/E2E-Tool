@@ -13,7 +13,7 @@ namespace ModelToTtl
         string TtlFilePath { get; set; }
 
   
-        public TTLGraph(string output, params string [] nameSpaces) {
+        public TTLGraph(string output) {
 
     
             G = new VDS.RDF.Graph();
